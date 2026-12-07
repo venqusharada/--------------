@@ -2,15 +2,15 @@ let placedShapes = [];
 let paths = [];
 let particles = [];
 
-// 🌥️ Кнопки-облака
+// 🌥️ Кнопки-облака с подписями
 let clouds = [
-  { label: "Домик",   type: 0, x: 100, y: 60, w: 120, speed: 1 },
-  { label: "Дерево",  type: 1, x: 250, y: 50, w: 120, speed: -1.2 },
-  { label: "Дорожка", type: 2, x: 400, y: 70, w: 120, speed: 1.5 },
-  { label: "Камни",   type: 3, x: 550, y: 55, w: 120, speed: -0.8 }
+  { label: "Домик",   type: 0, x: 100, y: 60, w: 120, speed: 0.8 },
+  { label: "Дерево",  type: 1, x: 250, y: 50, w: 120, speed: -1.0 },
+  { label: "Дорожка", type: 2, x: 400, y: 70, w: 120, speed: 1.2 },
+  { label: "Камни",   type: 3, x: 550, y: 55, w: 120, speed: -0.6 }
 ];
 
-let mode = 0; // 0 = Выбор, 1 = Место, 2 = Масштаб, 3 = Пауза, 4 = Рисуем дорожку
+let mode = 0; 
 let objectType = 0; 
 
 let currentW, currentH, currentRoofW, currentRoofH;
@@ -24,12 +24,12 @@ let pathStartX, pathStartY;
 
 function setup() {
   createCanvas(800, 600, WEBGL); 
-  frameRate(60);
+  frameRate(16);
   textAlign(CENTER, CENTER);
 }
 
 function draw() {
-  // 1. ФОН
+  // 1. ФОН (Небо и Трава)
   push();
   resetMatrix(); 
   translate(-width/2, -height/2, 0); 
@@ -104,23 +104,21 @@ function draw() {
   drawUI();
 }
 
-// 🆕 Логика движения облаков
 function updateClouds() {
   for (let c of clouds) {
     c.x += c.speed;
+    // Не даем облакам улететь за края экрана
     if (c.x - c.w/2 < 10) { c.x = 10 + c.w/2; c.speed *= -1; }
     if (c.x + c.w/2 > width - 10) { c.x = width - 10 - c.w/2; c.speed *= -1; }
   }
 }
 
-// 🖱️ Клик и зажатие мышки
 function mousePressed() {
   if (checkMenuClick()) return;
 
-  // 🆕 Если выбраны КАМНИ — сразу начинаем кисть
   if (objectType == 3) {
     placeStone(mouseX - width/2, mouseY - height/2);
-    return; // Выходим, чтобы не запускать логику домиков
+    return; 
   }
 
   if (mode == 0) {
@@ -149,34 +147,29 @@ function mousePressed() {
   }
 }
 
-// 🆕 Рисование камнями (зажатая мышка)
 function mouseDragged() {
   if (objectType == 3) {
     placeStone(mouseX - width/2, mouseY - height/2);
   }
 }
 
-// 🆕 Функция создания одного камешка
 function placeStone(x, y) {
-  // Каждый раз при движении мышки создаем камень со случайным сдвигом
   let offsetX = random(-15, 15);
   let offsetY = random(-10, 10);
   
-  // Размер камня: база 8 + немного случайности
   let stoneW = random(6, 14);
   let stoneH = random(6, 14);
   
   placedShapes.push(new ShapeData(
     3, 
-    x + offsetX, y + offsetY, // Позиция со сдвигом
+    x + offsetX, y + offsetY, 
     stoneW, stoneH, 
     0, 0, 0, 0, 
-    1.0, random(TWO_PI), // Случайный поворот
+    1.0, random(TWO_PI), 
     0, 0, 0, 0, 0, 0, 0, 0 
   ));
 }
 
-// 🆕 Проверка клика по облакам
 function checkMenuClick() {
   for (let c of clouds) {
     if (dist(mouseX, mouseY, c.x, c.y) < c.w / 2) {
@@ -276,7 +269,6 @@ function drawFrozenShape(s) {
     push(); translate(s.shakeX, -s.h - s.roofH/2 + s.shakeY, 0); sphere(s.roofW/2); pop();
   
   } else if (s.type == 3) { 
-    // 🆕 Плоские камни
     fill(180); stroke(0); strokeWeight(1);
     push(); translate(s.shakeX, s.shakeY, 0); rotateZ(s.rotation); ellipse(0, 0, s.w, s.h); pop();
   }
@@ -309,7 +301,6 @@ function drawGizmo(x, y, s) {
   pop();
 }
 
-// 🆕 Меню с черным текстом
 function drawUI() {
   push();
   resetMatrix(); 
@@ -321,18 +312,19 @@ function drawUI() {
     fill(isActive ? color(150, 255, 150) : color(255, 255, 255, 230)); 
     noStroke();
     
+    // Рисуем облако из трех кругов
     ellipse(c.x - c.w*0.25, c.y, c.w*0.6, c.w*0.5);
     ellipse(c.x + c.w*0.25, c.y, c.w*0.6, c.w*0.5);
     ellipse(c.x, c.y - c.w*0.1, c.w*0.7, c.w*0.6);
     
-    // 🆕 Черный текст
+    // 🆕 Текст двигается вместе с облаком
     fill(0); 
     textSize(16);
     text(c.label, c.x, c.y); 
   }
   
   // Подсказки режимов
-  fill(0); // Черный текст для подсказок
+  fill(0); 
   textSize(18);
   if (mode == 0) text("1. Клик: Выбрать", width/2, 120);
   else if (mode == 1) text("2. Клик: Поставить", width/2, 120);
